@@ -1,0 +1,11 @@
+tensorflow==2.16.1
+keras==3.3.3
+flask==3.0.3
+numpy
+pandas
+matplotlib
+scikit-learn
+seaborn
+opencv-python
+pillow
+gunicorn

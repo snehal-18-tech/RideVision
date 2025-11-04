@@ -1,0 +1,542 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Model Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px dashed #dee2e6;
+        }
+
+        .upload-area {
+            text-align: center;
+            padding: 40px 20px;
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            background: #ecf0f1;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            background: #d6eaf8;
+            border-color: #2980b9;
+        }
+
+        .upload-area i {
+            font-size: 3em;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #imagePreview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        .prediction-card {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #3498db;
+        }
+
+        .prediction-card.high-confidence {
+            border-left-color: #27ae60;
+        }
+
+        .prediction-card.medium-confidence {
+            border-left-color: #f39c12;
+        }
+
+        .prediction-card.low-confidence {
+            border-left-color: #e74c3c;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c, #f39c12, #27ae60);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .specs-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .specs-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .specs-table td:first-child {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .success {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .class-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .class-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ecf0f1;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .class-item:hover {
+            background: #e8f4fc;
+        }
+
+        .class-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Car Model Detection</h1>
+            <p>Upload a car image to detect its model and get detailed specifications</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Left Column: Upload and Controls -->
+            <div class="upload-section">
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <div>📷</div>
+                    <h3>Click to Upload Car Image</h3>
+                    <p>Supports JPG, PNG, JPEG (Max 16MB)</p>
+                    <input type="file" id="fileInput" class="file-input" accept="image/*" onchange="previewImage()">
+                </div>
+
+                <div class="preview-container">
+                    <img id="imagePreview" alt="Image Preview">
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="predictCar()" id="predictBtn" disabled>Detect Car Model</button>
+                    <button class="btn" onclick="clearAll()">Clear</button>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing image... Please wait</p>
+                </div>
+
+                <div class="error" id="error"></div>
+                <div class="success" id="success"></div>
+
+                <!-- Available Classes -->
+                <div style="margin-top: 30px;">
+                    <h3>Available Car Models</h3>
+                    <div class="class-list" id="classList">
+                        <!-- Classes will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="results-section">
+                <h2>Detection Results</h2>
+                <div id="resultsContainer">
+                    <p style="text-align: center; color: #7f8c8d; padding: 40px;">
+                        Upload a car image to see detection results and specifications
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPredictions = [];
+
+        // Load available classes on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAvailableClasses();
+        });
+
+        function previewImage() {
+            const fileInput = document.getElementById('fileInput');
+            const preview = document.getElementById('imagePreview');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    predictBtn.disabled = false;
+                }
+                
+                reader.readAsDataURL(fileInput.files[0]);
+                hideMessages();
+            }
+        }
+
+        async function predictCar() {
+            const fileInput = document.getElementById('fileInput');
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            if (!fileInput.files[0]) {
+                showError('Please select an image first');
+                return;
+            }
+
+            loading.style.display = 'block';
+            hideMessages();
+            resultsContainer.innerHTML = '<p>Analyzing...</p>';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentPredictions = result.predictions;
+                    displayResults(currentPredictions);
+                    showSuccess('Detection completed successfully!');
+                } else {
+                    showError(result.error || 'Prediction failed');
+                }
+            } catch (err) {
+                showError('Network error: ' + err.message);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResults(predictions) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            if (predictions.length === 0) {
+                resultsContainer.innerHTML = '<p class="error">No predictions found</p>';
+                return;
+            }
+
+            let html = '';
+            
+            predictions.forEach((pred, index) => {
+                const confidencePercent = (pred.confidence * 100).toFixed(2);
+                const specs = pred.specifications;
+                
+                let confidenceClass = 'low-confidence';
+                if (pred.confidence > 0.7) confidenceClass = 'high-confidence';
+                else if (pred.confidence > 0.3) confidenceClass = 'medium-confidence';
+
+                html += `
+                    <div class="prediction-card ${confidenceClass}">
+                        <h3>${index + 1}. ${specs.brand || 'Unknown'} ${specs.model || pred.class_name}</h3>
+                        <p>Confidence: ${confidencePercent}%</p>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${confidencePercent}%"></div>
+                        </div>
+                        
+                        <table class="specs-table">
+                            <tr><td>Vehicle Type:</td><td>${specs.vehicle_type || 'N/A'}</td></tr>
+                            <tr><td>Engine:</td><td>${specs.engine || 'N/A'}</td></tr>
+                            <tr><td>Horsepower:</td><td>${specs.horsepower || 'N/A'}</td></tr>
+                            <tr><td>Market Price:</td><td>${specs.market_price || 'N/A'}</td></tr>
+                        </table>
+                        
+                        <button class="btn btn-download" onclick="downloadReport('${pred.class_name}')">
+                            Download Full Report
+                        </button>
+                    </div>
+                `;
+            });
+
+            resultsContainer.innerHTML = html;
+        }
+
+        async function downloadReport(className) {
+            try {
+                const response = await fetch('/download_report', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ class_name: className })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Create and download file
+                    const blob = new Blob([result.report_content], { type: 'text/plain' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = result.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    
+                    showSuccess('Report downloaded successfully!');
+                } else {
+                    showError(result.error || 'Failed to download report');
+                }
+            } catch (err) {
+                showError('Download failed: ' + err.message);
+            }
+        }
+
+        async function loadAvailableClasses() {
+            try {
+                const response = await fetch('/all_classes');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const classList = document.getElementById('classList');
+                    classList.innerHTML = '';
+                    
+                    result.classes.forEach(carClass => {
+                        const div = document.createElement('div');
+                        div.className = 'class-item';
+                        div.innerHTML = `
+                            <strong>${carClass.brand}</strong> - ${carClass.display_name}
+                            <br><small>Type: ${carClass.vehicle_type}</small>
+                        `;
+                        div.onclick = () => showClassDetails(carClass.class_name);
+                        classList.appendChild(div);
+                    });
+                }
+            } catch (err) {
+                console.error('Failed to load classes:', err);
+            }
+        }
+
+        async function showClassDetails(className) {
+            try {
+                const response = await fetch(`/specifications/${className}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const specs = result.specifications;
+                    const resultsContainer = document.getElementById('resultsContainer');
+                    
+                    resultsContainer.innerHTML = `
+                        <div class="prediction-card high-confidence">
+                            <h3>${specs.brand} ${specs.model}</h3>
+                            <table class="specs-table">
+                                <tr><td>Vehicle Type:</td><td>${specs.vehicle_type}</td></tr>
+                                <tr><td>Passenger Capacity:</td><td>${specs.passenger_capacity}</td></tr>
+                                <tr><td>Engine:</td><td>${specs.engine}</td></tr>
+                                <tr><td>Horsepower:</td><td>${specs.horsepower}</td></tr>
+                                <tr><td>Torque:</td><td>${specs.torque}</td></tr>
+                                <tr><td>Transmission:</td><td>${specs.transmission}</td></tr>
+                                <tr><td>Drive Type:</td><td>${specs.drive_type}</td></tr>
+                                <tr><td>Fuel Type:</td><td>${specs.fuel_type}</td></tr>
+                                <tr><td>Fuel Efficiency:</td><td>${specs.fuel_efficiency}</td></tr>
+                                <tr><td>Market Price:</td><td>${specs.market_price}</td></tr>
+                            </table>
+                            <h4>Features:</h4>
+                            <p>${specs.features.join(', ')}</p>
+                            <h4>Description:</h4>
+                            <p>${specs.description}</p>
+                            <button class="btn btn-download" onclick="downloadReport('${className}')">
+                                Download Full Report
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                showError('Failed to load class details');
+            }
+        }
+
+        function clearAll() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('predictBtn').disabled = true;
+            document.getElementById('resultsContainer').innerHTML = 
+                '<p style="text-align: center; color: #7f8c8d; padding: 40px;">Upload a car image to see detection results and specifications</p>';
+            hideMessages();
+            currentPredictions = [];
+        }
+
+        function showError(message) {
+            const error = document.getElementById('error');
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        function showSuccess(message) {
+            const success = document.getElementById('success');
+            success.textContent = message;
+            success.style.display = 'block';
+        }
+
+        function hideMessages() {
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

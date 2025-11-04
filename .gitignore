@@ -1,0 +1,17 @@
+# Virtual environment
+app_env/
+venv/
+train_env
+
+# Dataset
+cars_dataset_auto/
+*.zip
+
+# Model files
+*.h5
+*.hdf5
+
+# System files
+__pycache__/
+.DS_Store
+.ipynb_checkpoints/
